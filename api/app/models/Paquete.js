@@ -41,6 +41,9 @@ const packageSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+    category: {
+    type: String
+  },
 
   image: {
     type: String

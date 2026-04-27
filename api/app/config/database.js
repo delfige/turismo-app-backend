@@ -1,18 +1,16 @@
 const mongoose = require("mongoose");
+const CONFIG = require("./config");
 
-const connectDB = async () => {
-  try {
+module.exports = {
+    connection: null,
+    connect: () => {
+        if (this.connection) return this.connection;
 
-    await mongoose.connect(process.env.MONGO_URI);
-
-    console.log("MongoDB conectado");
-
-  } catch (error) {
-
-    console.error("Error conectando MongoDB", error);
-    process.exit(1);
-
-  }
+        return mongoose.connect(CONFIG.DB) 
+            .then(connection => {
+                this.connection = connection;
+                console.log('Conexion remota a DB en MongoDB/Atlas exitosa');
+            })
+            .catch(err => console.log('Error conectando a DB:', err));
+    }
 };
-
-module.exports = connectDB;

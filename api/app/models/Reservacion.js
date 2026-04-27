@@ -1,11 +1,11 @@
 const mongoose = require("mongoose");
 
-const travelerSchema = new mongoose.Schema({
-  firstName: {
+const viajerosSchema = new mongoose.Schema({
+  nombre: {
     type: String,
     required: true
   },
-  lastName: {
+  apellido: {
     type: String,
     required: true
   },
@@ -17,7 +17,7 @@ const travelerSchema = new mongoose.Schema({
 
 const reservationSchema = new mongoose.Schema({
 
-  user: {
+  usuario: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
     required: true
@@ -29,17 +29,17 @@ const reservationSchema = new mongoose.Schema({
     required: true
   },
 
-  travelers: [travelerSchema],
+  viajeros: [viajerosSchema],
 
-  totalPrice: {
+  preciototal: {
     type: Number,
     required: true
   },
-
-  status: {
+  
+  estado: {
     type: String,
-    enum: ["pending", "confirmed", "cancelled"],
-    default: "pending"
+    enum: ["pendiente", "confirmado", "cancelado"],
+    default: "pendiente"
   }
 
 }, { timestamps: true });

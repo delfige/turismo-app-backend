@@ -1,14 +1,17 @@
 const express = require("express");
 const router = express.Router();
-
+const auth = require("../middleware/auth"); 
+const admin = require("../middleware/admin");
 const packageController = require("../controllers/paquete");
 
 /**
  * @swagger
  * /packages:
  *   post:
- *     summary: Crear un nuevo paquete turístico
+ *     summary: Crear un nuevo paquete turístico (solo admin)
  *     tags: [Packages]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -23,6 +26,7 @@ const packageController = require("../controllers/paquete");
  *             duration: 7
  *             availableSlots: 20
  *             image: "bali.jpg"
+ *             category: "playa"
  *             isActive: true
  *     responses:
  *       201:
@@ -57,12 +61,37 @@ router.post("/", packageController.create);
  *         description: Error del servidor
  */
 router.get("/", packageController.listar);
+
+
+/**
+ * @swagger
+ * /packages/{id}:
+ *   get:
+ *     summary: Obtener un paquete por ID
+ *     tags: [Packages]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: ID del paquete
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Paquete encontrado
+ *       404:
+ *         description: Paquete no encontrado
+ */
+router.get("/:id", packageController.getById);
+
 /**
  * @swagger
  * /packages/{id}:
  *   put:
- *     summary: Editar un paquete turístico
+ *     summary: Editar un paquete turístico (solo admin)
  *     tags: [Packages]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -81,12 +110,31 @@ router.get("/", packageController.listar);
  *     responses:
  *       200:
  *         description: Paquete actualizado correctamente
+ */
+router.put("/:id", auth, admin, packageController.update);
+
+/**
+ * @swagger
+ * /packages/{id}:
+ *   delete:
+ *     summary: Eliminar (desactivar) un paquete (solo admin)
+ *     tags: [Packages]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: ID del paquete
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Paquete eliminado correctamente
  *       404:
  *         description: Paquete no encontrado
- *       500:
- *         description: Error del servidor
  */
-router.put("/:id", packageController.update);
+router.delete("/:id", auth, admin, packageController.remove);
 
 
 

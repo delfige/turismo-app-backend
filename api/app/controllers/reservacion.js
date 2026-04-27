@@ -1,46 +1,48 @@
 const Reservation = require("../models/Reservacion");
 const Package = require("../models/Paquete");
 
-function create(req, res) {
+async function create(req, res) {
+  try {
+    const { package: packageId, viajeros } = req.body;
 
-  const { user, package: packageId, travelers } = req.body;
+    if (!packageId || !viajeros || viajeros.length === 0) {
+      return res.status(400).json({ message: "Datos incompletos" });
+    }
 
-  Package.findById(packageId)
-    .then(pkg => {
+    const pkg = await Package.findById(packageId);
 
-      if (!pkg) {
-        return res.status(404).json({ message: "Paquete no encontrado" });
-      }
+    if (!pkg || !pkg.isActive) {
+      return res.status(404).json({ message: "Paquete no encontrado" });
+    }
 
-      if (pkg.availableSlots < travelers.length) {
-        return res.status(400).json({ message: "No hay cupos suficientes" });
-      }
+    if (pkg.availableSlots < viajeros.length) {
+      return res.status(400).json({ message: "No hay cupos suficientes" });
+    }
 
-      const totalPrice = pkg.price * travelers.length;
+    const preciototal = pkg.price * viajeros.length;
 
-      const reservation = new Reservation({
-        user,
-        package: packageId,
-        travelers,
-        totalPrice
-      });
-
-      pkg.availableSlots -= travelers.length;
-
-      return Promise.all([reservation.save(), pkg.save()]);
-    })
-    .then(result => {
-      res.status(201).json(result[0]);
-    })
-    .catch(error => {
-      res.status(500).json(error);
+    const reservation = new Reservation({
+      usuario: req.user.id,
+      package: packageId,
+      viajeros,
+      preciototal
     });
+
+    pkg.availableSlots -= viajeros.length;
+
+    await Promise.all([reservation.save(), pkg.save()]);
+
+    res.status(201).json(reservation);
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 
 }
 function listar(req, res) {
 
   Reservation.find()
-    .populate("user")
+    .populate("usuario")
     .populate("package")
     .then(reservations => {
       res.json(reservations);
@@ -54,7 +56,7 @@ function getByUser(req, res) {
 
   const { userId } = req.params;
 
-  Reservation.find({ user: userId })
+  Reservation.find({ usuario: userId })
     .populate("package")
     .then(reservations => {
       res.json(reservations);
@@ -64,6 +66,33 @@ function getByUser(req, res) {
     });
 
 }
+
+async function confirmacion(req, res) {
+  try {
+    const { id } = req.params;
+
+    const reservation = await Reservation.findById(id);
+
+    if (!reservation) {
+      return res.status(404).json({ message: "Reserva no encontrada" });
+    }
+
+    if (reservation.estado === "cancelado") {
+      return res.status(400).json({ message: "No se puede confirmar una reserva cancelada" });
+    }
+
+    reservation.estado = "confirmado";
+
+    await reservation.save();
+
+    res.json(reservation);
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+
 function cancel(req, res) {
 
   const { id } = req.params;
@@ -75,31 +104,39 @@ function cancel(req, res) {
         return res.status(404).json({ message: "Reserva no encontrada" });
       }
 
-      if (reservation.status === "cancelled") {
+      if (reservation.estado === "cancelado") {
         return res.status(400).json({ message: "La reserva ya está cancelada" });
       }
-
-      reservation.status = "cancelled";
 
       return Package.findById(reservation.package)
         .then(pkg => {
 
-          pkg.availableSlots += reservation.travelers.length;
+          if (!pkg) {
+            return res.status(404).json({ message: "Paquete no encontrado" });
+          }
+
+          
+          pkg.availableSlots += reservation.viajeros.length;
+
+          reservation.estado = "cancelado";
 
           return Promise.all([reservation.save(), pkg.save()]);
         });
     })
     .then(result => {
+      if (!result) return; 
       res.json(result[0]);
     })
     .catch(error => {
-      res.status(500).json(error);
+      console.error(error); 
+      res.status(500).json({ error: error.message });
     });
 
 }
 module.exports = {
   create,
     getByUser,
+    confirmacion,
     cancel,
-  listar
+    listar
 };
