@@ -1,8 +1,10 @@
 const Reservation = require("../models/Reservacion");
 const Package = require("../models/Paquete");
+const User = require("../models/user");
 
 async function create(req, res) {
   try {
+
     const { package: packageId, viajeros } = req.body;
 
     if (!packageId || !viajeros || viajeros.length === 0) {
@@ -12,17 +14,39 @@ async function create(req, res) {
     const pkg = await Package.findById(packageId);
 
     if (!pkg || !pkg.isActive) {
-      return res.status(404).json({ message: "Paquete no encontrado" });
+      return res.status(404).json({
+        message: "Paquete no encontrado"
+      });
     }
 
     if (pkg.availableSlots < viajeros.length) {
-      return res.status(400).json({ message: "No hay cupos suficientes" });
+      return res.status(400).json({
+        message: "No hay cupos suficientes"
+      });
+    }
+
+    // 👇 USUARIO FINAL
+    const usuarioFinal = req.body.usuario || req.user.id;
+
+    // 👇 VALIDAR USER
+    const user = await User.findById(usuarioFinal);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Usuario no encontrado",
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(400).json({
+        message: "No se puede reservar para un usuario inactivo",
+      });
     }
 
     const preciototal = pkg.price * viajeros.length;
 
     const reservation = new Reservation({
-      usuario: req.user.id,
+      usuario: usuarioFinal,
       package: packageId,
       viajeros,
       preciototal
@@ -30,27 +54,35 @@ async function create(req, res) {
 
     pkg.availableSlots -= viajeros.length;
 
-    await Promise.all([reservation.save(), pkg.save()]);
+    await Promise.all([
+      reservation.save(),
+      pkg.save()
+    ]);
 
     res.status(201).json(reservation);
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({
+      error: error.message
+    });
   }
-
 }
-function listar(req, res) {
 
+
+
+
+function listar(req, res) {
   Reservation.find()
     .populate("usuario")
     .populate("package")
+    .lean()
     .then(reservations => {
       res.json(reservations);
     })
     .catch(error => {
+      console.log("ERROR LISTAR RESERVAS:", error);
       res.status(500).json(error);
     });
-
 }
 function getByUser(req, res) {
 
@@ -131,8 +163,9 @@ function cancel(req, res) {
       console.error(error); 
       res.status(500).json({ error: error.message });
     });
+  }
 
-}
+  
 module.exports = {
   create,
     getByUser,

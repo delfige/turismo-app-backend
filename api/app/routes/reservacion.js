@@ -125,4 +125,5 @@ router.put("/:id/cancel", auth, reservationController.cancel);
 router.put("/:id/confirm", auth, admin, reservationController.confirmacion);
 
 
+
 module.exports = router;

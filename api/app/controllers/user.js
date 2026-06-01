@@ -43,20 +43,23 @@ async function create(req, res) {
     });
   }
 }
-function listar(req, res) {
-  User.find().select("-password")
-    .then(users => {
-      res.status(200).json(users);
-    })
-    .catch(error => {
-      res.status(500).json({
-        message: "Error al obtener usuarios",
-        error: error
-      });
+async function listar(req, res) {
+  try {
+    const search = req.query.search || "";
+
+    const users = await User.find({
+      $or: [
+        { nombre: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } }
+      ]
     });
+
+    res.json(users);
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 }
-
-
 async function login(req, res) {
   try {
     const { email, password } = req.body;
@@ -107,12 +110,11 @@ async function getProfile(req, res) {
 async function updateUser(req, res) {
   try {
     const { id } = req.params;
-    const { nombre, apellido } = req.body;
 
     const user = await User.findByIdAndUpdate(
       id,
-      { nombre, apellido },
-      { new: true }
+      req.body,
+      { returnDocument: "after" } // 👈 reemplazo de new: true
     ).select("-password");
 
     if (!user) {

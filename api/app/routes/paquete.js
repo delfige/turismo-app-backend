@@ -4,7 +4,76 @@ const auth = require("../middleware/auth");
 const admin = require("../middleware/admin");
 const packageController = require("../controllers/paquete");
 
+
+
+
+const upload = require("../middleware/upload");
 /**
+ * @swagger
+ * /packages/estadisticas:
+ *   get:
+ *     summary: Obtener paquetes con estadísticas de reservas
+ *     tags: [Packages]
+ *     description: Devuelve todos los paquetes con métricas calculadas como ocupación, reservas confirmadas, viajeros totales y estado del viaje.
+ *     responses:
+ *       200:
+ *         description: Lista de paquetes con estadísticas
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   _id:
+ *                     type: string
+ *                   title:
+ *                     type: string
+ *                   destination:
+ *                     type: string
+ *                   price:
+ *                     type: number
+ *                   startDate:
+ *                     type: string
+ *                     format: date-time
+ *                   endDate:
+ *                     type: string
+ *                     format: date-time
+ *                   availableSlots:
+ *                     type: number
+ *
+ *                   cantidadReservas:
+ *                     type: number
+ *                     description: Total de reservas del paquete
+ *
+ *                   reservasConfirmadas:
+ *                     type: number
+ *                     description: Reservas en estado confirmado
+ *
+ *                   totalViajeros:
+ *                     type: number
+ *                     description: Total de pasajeros confirmados
+ *
+ *                   capacidadTotal:
+ *                     type: number
+ *                     description: Total de capacidad (ocupados + disponibles)
+ *
+ *                   porcentajeOcupacion:
+ *                     type: number
+ *                     description: Porcentaje de ocupación del paquete
+ *
+ *                   estado:
+ *                     type: string
+ *                     enum: [Disponible, Pocos cupos, Completo, Finalizado]
+ *                     description: Estado calculado del viaje
+ *
+ *       500:
+ *         description: Error del servidor
+ */
+
+router.get("/estadisticas", packageController.Estadisticas);
+
+/** 
  * @swagger
  * /packages:
  *   post:
@@ -34,7 +103,13 @@ const packageController = require("../controllers/paquete");
  *       500:
  *         description: Error del servidor
  */
-router.post("/", packageController.create);
+router.post(
+  "/",
+  auth,
+  admin,
+  upload.single("image"),
+  packageController.create
+);
 
 /**
  * @swagger
@@ -111,7 +186,7 @@ router.get("/:id", packageController.getById);
  *       200:
  *         description: Paquete actualizado correctamente
  */
-router.put("/:id", auth, admin, packageController.update);
+router.put("/:id", auth, admin, upload.single("image"), packageController.update);
 
 /**
  * @swagger
@@ -135,6 +210,7 @@ router.put("/:id", auth, admin, packageController.update);
  *         description: Paquete no encontrado
  */
 router.delete("/:id", auth, admin, packageController.remove);
+
 
 
 

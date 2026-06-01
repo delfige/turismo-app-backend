@@ -78,7 +78,7 @@ router.get("/",  userController.listar);
  *       401:
  *         description: No autorizado
  */
-router.get("/me", auth,admin, userController.getProfile); 
+router.get("/me", auth, userController.getProfile); 
 
 /**
  * @swagger
